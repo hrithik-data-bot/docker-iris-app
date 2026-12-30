@@ -33,6 +33,10 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2,
 
 X_train_scaled, X_test_scaled = SCALER.fit_transform(X_train), SCALER.transform(X_test)
 
+with open(f"models/{type(SCALER).__name__.lower()}.pkl", 'wb') as file:
+    pickle.dump(SCALER, file)
+    print(f"Scaler saved to models/{type(SCALER).__name__.lower()}.pkl")
+
 # MLFlow Run
 with mlflow.start_run():
 
