@@ -31,22 +31,23 @@ X, y = DATA.drop('target', axis=1).values, DATA['target'].values
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2,
                                                     stratify=y, random_state=52)
 
+X_train_scaled, X_test_scaled = SCALER.fit_transform(X_train), SCALER.transform(X_test)
 
 # MLFlow Run
 with mlflow.start_run():
 
-    model = RandomForestClassifier()
+    model = SVC()
     
     start = time.perf_counter()
 
     print("Training started at:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    model.fit(X_train, y_train)
+    model.fit(X_train_scaled, y_train)
     
     minutes = (time.perf_counter() - start) / 60
     print("Training ended at:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     
     print(f"{type(model).__name__} model trained.")
-    y_pred = model.predict(X_test)
+    y_pred = model.predict(X_test_scaled)
     print(f"Total training time: {minutes:.2f} minutes")
 
     mlflow.log_params(params=model.get_params())
@@ -66,7 +67,14 @@ with mlflow.start_run():
         json.dump(metrics, file, indent=2)
     print(f"Metrics saved to metrics/{type(model).__name__.lower()}.json")
 
+
+    signature = infer_signature(X_train_scaled, y_train)
+    model_info = mlflow.sklearn.log_model(sk_model=model, artifact_path=f'iris_{type(model).__name__}_model',
+                                          signature=signature, input_example=X_train_scaled,
+                                          registered_model_name=f'{type(model).__name__}_model')
+    validate_serving_input(model_info.model_uri, convert_input_example_to_serving_input(X_train_scaled))
+
     os.makedirs('models', exist_ok=True)
-    with open(f"models/{type(model).__name__.lower()}.pkl", 'wb') as file:
+    with open(f"models/{type(model).__name__.lower()}_best_model.pkl", 'wb') as file:
         pickle.dump(model, file)
-    print(f"Model saved to models/{type(model).__name__.lower()}.pkl")
+    print(f"Model saved to models/{type(model).__name__.lower()}_best_model.pkl")
