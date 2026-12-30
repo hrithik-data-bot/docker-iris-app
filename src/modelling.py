@@ -48,9 +48,9 @@ with mlflow.start_run():
     os.makedirs('metrics', exist_ok=True)
     with open(f"metrics/{type(model).__name__.lower().json}", 'w') as file:
         json.dump(file, indent=2)
-    print(f"Metrics saved to metrics/{type(model).__name__.lower().json}")
+    print(f"Metrics saved to metrics/{type(model).__name__.lower()}.json")
 
     os.makedirs('models', exist_ok=True)
     with open(f"models/{type(model).__name__.lower().pkl}", 'wb') as model:
         pickle.dump(model)
-    print(f"Model saved to models/{type(model).__name__.lower().pkl}")
+    print(f"Model saved to models/{type(model).__name__.lower()}.pkl")
