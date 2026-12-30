@@ -35,7 +35,7 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2,
 # MLFlow Run
 with mlflow.start_run():
 
-    model = DecisionTreeClassifier()
+    model = RandomForestClassifier()
     
     start = time.perf_counter()
 
