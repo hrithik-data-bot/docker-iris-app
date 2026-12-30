@@ -3,6 +3,9 @@
 import os
 import json
 import pickle
+import time
+from datetime import datetime
+
 import mlflow
 from mlflow.models import infer_signature, validate_serving_input
 from mlflow.models import convert_input_example_to_serving_input
@@ -34,23 +37,37 @@ X_train_scaled, X_test_Scaled = SCALER.fit_transform(X_train), SCALER.transform(
 with mlflow.start_run():
 
     model = SVC()
+    
+    start = time.perf_counter()
+
+    print("Training started at:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     model.fit(X_train_scaled, y_train)
+    
+    minutes = (time.perf_counter() - start) / 60
+    print("Training ended at:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    
     print(f"{type(model).__name__} model trained.")
     y_pred = model.predict(X_test_Scaled)
+    print(f"Total training time: {minutes:.2f} minutes")
 
     mlflow.log_params(params=model.get_params())
-    mlflow.log_param()
+    mlflow.log_param('model', type(model).__name__)
     mlflow.set_tags({'author':'hrithik', 'model':type(model).__name__, 'data':'iris'})
     mlflow.log_metric('accuracy', accuracy_score(y_test, y_pred))
-    mlflow.log_metric('precision', precision_score(y_test, y_pred))
-    mlflow.log_metric('recall', recall_score(y_test, y_pred))
+    mlflow.log_metric('precision', precision_score(y_test, y_pred, average='macro'))
+    mlflow.log_metric('recall', recall_score(y_test, y_pred, average='macro'))
+    
+    metrics = {'accuracy': accuracy_score(y_test, y_pred),
+               'precision': precision_score(y_test, y_pred, average='macro'),
+               'recall': recall_score(y_test, y_pred, average='macro'),
+               'training_minutes': minutes}
 
     os.makedirs('metrics', exist_ok=True)
-    with open(f"metrics/{type(model).__name__.lower().json}", 'w') as file:
-        json.dump(file, indent=2)
+    with open(f"metrics/{type(model).__name__.lower()}.json", 'w') as file:
+        json.dump(metrics, file, indent=2)
     print(f"Metrics saved to metrics/{type(model).__name__.lower()}.json")
 
     os.makedirs('models', exist_ok=True)
-    with open(f"models/{type(model).__name__.lower().pkl}", 'wb') as model:
-        pickle.dump(model)
+    with open(f"models/{type(model).__name__.lower()}.pkl", 'wb') as file:
+        pickle.dump(model, file)
     print(f"Model saved to models/{type(model).__name__.lower()}.pkl")
