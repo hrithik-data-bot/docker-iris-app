@@ -31,23 +31,22 @@ X, y = DATA.drop('target', axis=1).values, DATA['target'].values
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2,
                                                     stratify=y, random_state=52)
 
-X_train_scaled, X_test_Scaled = SCALER.fit_transform(X_train), SCALER.transform(X_test)
 
 # MLFlow Run
 with mlflow.start_run():
 
-    model = SVC()
+    model = DecisionTreeClassifier()
     
     start = time.perf_counter()
 
     print("Training started at:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-    model.fit(X_train_scaled, y_train)
+    model.fit(X_train, y_train)
     
     minutes = (time.perf_counter() - start) / 60
     print("Training ended at:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
     
     print(f"{type(model).__name__} model trained.")
-    y_pred = model.predict(X_test_Scaled)
+    y_pred = model.predict(X_test)
     print(f"Total training time: {minutes:.2f} minutes")
 
     mlflow.log_params(params=model.get_params())
